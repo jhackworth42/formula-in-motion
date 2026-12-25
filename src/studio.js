@@ -1,5 +1,5 @@
 const canvas=document.getElementById('art'),ctx=canvas.getContext('2d');
-const W=1920,H=1080, left=250,top=138, mw=W-left,mh=H-top, zoom=1.34, ox=left+(mw-1600*zoom)/2, oy=top+(mh-900*zoom)/2;
+const W=1920,H=1080, left=250,mapTop=138, mw=W-left,mh=H-mapTop, zoom=1.34, ox=left+(mw-1600*zoom)/2, oy=mapTop+(mh-900*zoom)/2;
 const map=new Image();map.src=DATA.svg;
 const titleArt=new Image();titleArt.src=BRAND.title.src;
 const logos=Object.fromEntries(Object.entries(BRAND.logos).map(([id,asset])=>{
@@ -44,8 +44,8 @@ function engravedLapRule(x,y,w,progress){
   ctx.restore();
 }
 function backdrop(){
-ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.save();ctx.beginPath();ctx.rect(left,top,mw,mh);ctx.clip();if(map.complete&&map.naturalWidth)ctx.drawImage(map,ox,oy,1600*zoom,900*zoom);ctx.restore();
-ctx.fillStyle='#000';ctx.fillRect(0,0,W,top);ctx.fillRect(0,0,left,H);
+ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.save();ctx.beginPath();ctx.rect(left,mapTop,mw,mh);ctx.clip();if(map.complete&&map.naturalWidth)ctx.drawImage(map,ox,oy,1600*zoom,900*zoom);ctx.restore();
+ctx.fillStyle='#000';ctx.fillRect(0,0,W,mapTop);ctx.fillRect(0,0,left,H);
 const titleX=279,titleY=11,titleH=79,titleW=titleH*BRAND.title.ratio;
 if(titleArt.complete&&titleArt.naturalWidth)ctx.drawImage(titleArt,titleX,titleY,titleW,titleH);else text('abu dhabi',titleX,90,88,'#f4e9d2','Art Sans','700');
 text('Y A S   M A R I N A   C I R C U I T',titleX+2,123,19,'#f1e6cc','Art Sans','700');

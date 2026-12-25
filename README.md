@@ -41,7 +41,7 @@ python3 -m unittest discover -s tests
 
 ## Status and next steps
 
-The circuit path uses actual OSM coordinates and is closed. The current scene uses **simulated** vehicles, timing and gaps; constructor identities follow the published 2026 entry list. It is not a historical 2026 replay. The lap-progress rule advances with simulated leader distance; amber laps are illustrative, not verified race events. The current level of detail is map-derived, not a surveyed engineering model.
+The circuit path uses actual OSM coordinates and is closed. The current scene uses **simulated** vehicles, timing and gaps; constructor identities follow the published 2026 entry list. It is not a historical 2026 replay. The offline HTML has passed a real Chromium smoke test (local file playback, embedded font/logo loading, pause and car style switches). Run `python tests/browser_smoke.py /path/to/chromium` with Playwright installed to reproduce. The lap-progress rule advances with simulated leader distance; amber laps are illustrative, not verified race events. The current level of detail is map-derived, not a surveyed engineering model.
 
 1. Add an authorized historical race telemetry ingest; validate coverage, gaps, timestamps, units, and attribution.
 2. Match GPS positions to the projected circuit and preserve pit-lane positions.
