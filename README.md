@@ -2,7 +2,7 @@
 
 A living digital motorsport artwork. The first edition is a map-led Swiss/Bauhaus interpretation of Yas Marina, Abu Dhabi, using its real circuit and mapped marina landscape. Small vector F1 silhouettes leave selectable, fading trails along their actual paths.
 
-![Static preview](assets/preview.png)
+![Static preview](assets/preview.jpg)
 
 ## Run the prototype
 
@@ -15,7 +15,7 @@ python3 -m http.server 8000
 
 No network access is needed to run this prototype. Select any of eight presets, mix silhouette and trail styles, change size and trail duration, adjust speed, or enter fullscreen. If a file viewer disables JavaScript, the embedded static image remains visible.
 
-Rebuild after modifying the source:
+Build a portable single-file version after modifying the source:
 
 ```bash
 python3 scripts/build.py
@@ -26,8 +26,8 @@ python3 -m unittest discover -s tests
 
 - `src/`: HTML template and Canvas 2D motion renderer.
 - `data/`: route coordinates and geographically derived map SVG.
-- `assets/`: static preview. The larger comparison GIF is kept in the downloadable project bundle.
-- `index.html`: generated standalone preview.
+- `assets/`: static preview; the full animated comparison is retained in the separate downloadable project bundle.
+- `index.html`: static app entry point; standalone export is built into `dist/index.html`.
 - `scripts/build.py`: deterministic packaging into the standalone preview.
 - `tests/`: data and build consistency tests.
 
