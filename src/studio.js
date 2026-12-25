@@ -1,5 +1,5 @@
 const canvas=document.getElementById('art'),ctx=canvas.getContext('2d');
-const W=1920,H=1080, left=250,top=138, mw=W-left,mh=H-top, zoom=1.25, ox=left+(mw-1600*zoom)/2, oy=top+(mh-900*zoom)/2;
+const W=1920,H=1080, left=250,top=138, mw=W-left,mh=H-top, zoom=1.34, ox=left+(mw-1600*zoom)/2, oy=top+(mh-900*zoom)/2;
 const map=new Image();map.src=DATA.svg;
 const path=DATA.route.map(([x,y])=>[ox+x*zoom,oy+y*zoom]);
 const dist=[0];for(let i=1;i<path.length;i++)dist.push(dist[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
