@@ -7,21 +7,36 @@ const total=dist.at(-1);
 function point(d){d=(d%total+total)%total;let lo=0,hi=dist.length-1;while(lo+1<hi){const mid=(lo+hi)>>1;if(dist[mid]<=d)lo=mid;else hi=mid}const a=path[lo],b=path[lo+1],t=(d-dist[lo])/(dist[lo+1]-dist[lo]||1);return{x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t}}
 function sample(d){const p=point(d),a=point(d-2.1),b=point(d+2.1);return {...p,a:Math.atan2(b.y-a.y,b.x-a.x)}}
 const teams=[['VER','#367cff','RB'],['PIA','#ff8c24','M'],['NOR','#ff8c24','M'],['LEC','#ff352e','F'],['HAM','#ff352e','F'],['RUS','#3de6dc','M'],['ANT','#3de6dc','M'],['ALO','#19ba88','A'],['STR','#19ba88','A'],['SAI','#65b6ff','W'],['ALB','#65b6ff','W'],['GAS','#e77bbd','A'],['COL','#e77bbd','A'],['HUL','#a8e75e','A'],['BOR','#a8e75e','A'],['LAW','#8eafff','RB'],['HAD','#8eafff','RB'],['BEA','#e9e7dd','H'],['OCO','#e9e7dd','H'],['PER','#b6b6b6','C'],['BOT','#b6b6b6','C'],['DEM','#c5a2ff','D']];
-const cars=teams.map((t,i)=>({abbr:t[0],color:t[1],mark:t[2],d:total*.8-total*i/22+(Math.sin(i*2.1)*25),speed:total/88*(.95+Math.random()*.1),history:[]}));
-const presets=[['01 Single filament','solid','filament'],['02 Silk fade','solid','silk'],['03 Neon outline','outline','filament'],['04 Dual rail','outline','dual'],['05 Light sculpture','sculpture','filament'],['06 Speed comet','sculpture','comet'],['07 Triple filament','hybrid','triple'],['08 Time gradient','solid','gradient']];
+const cars=teams.map((t,i)=>({abbr:t[0],color:t[1],mark:t[2],d:total*.8-total*i/22+(Math.sin(i*2.1)*25),speed:total/88*(.95+(.5+.5*Math.sin(i*2.39996))*.1),history:[]}));
+const presets=[['Wing glyph','wing','filament'],['01 Single filament','solid','filament'],['02 Silk fade','solid','silk'],['03 Neon outline','outline','filament'],['04 Dual rail','outline','dual'],['05 Light sculpture','sculpture','filament'],['06 Speed comet','sculpture','comet'],['07 Triple filament','hybrid','triple'],['08 Time gradient','solid','gradient']];
 const el=id=>document.getElementById(id);
 const buttons=presets.map((p,i)=>{const b=document.createElement('button');b.textContent=p[0];b.onclick=()=>{el('car').value=p[1];el('trail').value=p[2];sync();};el('presets').append(b);return b;});
 function sync(){buttons.forEach((b,i)=>b.classList.toggle('active',presets[i][1]===el('car').value&&presets[i][2]===el('trail').value));el('sizeLabel').textContent=el('size').value+' px';el('lengthLabel').textContent=el('length').value+' s';el('speedLabel').textContent=el('speed').value+'×'}
 for(const id of ['car','trail','size','length','speed'])el(id).addEventListener('input',sync);
-el('car').value='sculpture';el('trail').value='filament';sync();
+el('car').value='wing';el('trail').value='filament';sync();
 let paused=false;el('pause').onclick=()=>{paused=!paused;el('pause').textContent=paused?'Resume':'Pause'};el('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else el('screen').requestFullscreen()};
 function line(x1,y1,x2,y2,c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
 function text(t,x,y,s,color='#f1e6cc',font='Arial',weight='400',align='left'){ctx.fillStyle=color;ctx.font=weight+' '+s+'px '+font;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillText(t,x,y)}
 function poly(pts,color){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+// Design preview only: seeded example safety-car laps, not historical race events.
+const demoSafetyLaps=new Set([14,15,16,31,32]);
+const leaderStart=cars[0].d;
+function lapProgress(){return Math.min(58,49+(cars[0].d-leaderStart)/total);}
+function engravedLapRule(x,y,w,progress){
+  const step=w/58;
+  ctx.save();ctx.lineCap='butt';
+  line(x,y,x+w,y,'#242426',7);
+  for(let i=0;i<58;i++){
+    const filled=Math.max(0,Math.min(1,progress-i));
+    if(filled>0)line(x+i*step,y,x+(i+filled)*step,y,demoSafetyLaps.has(i+1)?'#dba54d':'#f33c24',7);
+  }
+  for(let i=1;i<58;i++)line(x+i*step,y-3.5,x+i*step,y+3.5,'#101011',.75);
+  ctx.restore();
+}
 function backdrop(){
 ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.save();ctx.beginPath();ctx.rect(left,top,mw,mh);ctx.clip();if(map.complete&&map.naturalWidth)ctx.drawImage(map,ox,oy,1600*zoom,900*zoom);ctx.restore();
 ctx.fillStyle='#000';ctx.fillRect(0,0,W,top);ctx.fillRect(0,0,left,H);
-text('abu dhabi',279,90,85,'#f4e9d2','Arial','800');text('Y A S   M A R I N A   C I R C U I T',285,124,20,'#f1e6cc','Arial','600');line(807,54,1553,54,'#ff321b',6);text('58',1581,95,108,'#ff321b','Arial','900');text('/ 58',1760,91,58,'#f1e6cc','Arial','700');
+text('abu dhabi',279,90,85,'#f4e9d2','Arial','800');text('Y A S   M A R I N A   C I R C U I T',285,124,20,'#f1e6cc','Arial','600');engravedLapRule(807,54,746,lapProgress());text(String(Math.min(58,Math.floor(lapProgress())+1)),1581,95,108,'#ff321b','Arial','900');text('/ 58',1760,91,58,'#f1e6cc','Arial','700');
 poly([[1606,1018],[1852,664],[1910,664],[1667,1018]],'#ef321f');poly([[1740,1055],[1900,820],[1920,820],[1920,874],[1803,1055]],'#eee3cc');
 line(246,12,246,1065,'#d2c7ad',2);line(23,19,226,19,'#d2c7ad',1);
 cars.forEach((c,i)=>{let y=53+i*43; text(String(i+1),24,y,19,'#f0ece4','Arial','500');text(c.mark,71,y,17,c.color,'Arial','800','center');text(c.abbr,104,y,20,'#f0ece4','Arial','600');text(i===0?'—':('+'+(2.1*i+Math.sin(i)*.37).toFixed(3)),227,y,18,'#f0ece4','Arial','400','right');line(24,y+11,226,y+11,'#1b1b1c',.75)});
@@ -37,6 +52,21 @@ for(const off of rails)stroke(off,style==='filament'?4:6,style==='silk'?3.4:styl
 }
 function drawCar(c,p,style,size){
 ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.scale(size/22,size/22);let col=c.color;ctx.lineJoin='round';ctx.lineCap='round';
+if(style==='wing'){
+  // A single luminous spindle with two wing endplates; no wheels or miniature livery.
+  ctx.shadowColor=col;ctx.shadowBlur=3;
+  shapeWing();ctx.restore();return;
+}
+function shapeWing(){
+  ctx.fillStyle=col;ctx.beginPath();
+  ctx.moveTo(-8.5,-.8);ctx.lineTo(-4,-2);ctx.lineTo(2,-1.45);ctx.lineTo(8.8,0);
+  ctx.lineTo(2,1.45);ctx.lineTo(-4,2);ctx.lineTo(-8.5,.8);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=col;ctx.lineWidth=1.55;ctx.lineCap='square';
+  for(const [x,span,hook] of [[-9,4.6,1.8],[9,5.4,-1.2]]){
+    ctx.beginPath();ctx.moveTo(x+hook,-span);ctx.lineTo(x,-span);ctx.lineTo(x,span);ctx.lineTo(x+hook,span);ctx.stroke();
+  }
+  ctx.shadowBlur=0;ctx.fillStyle='#f4e9d2';ctx.fillRect(-3,-.55,7,1.1);
+}
 const isOutline=style==='outline'||style==='sculpture';const glow=style==='sculpture'?5:style==='outline'?2:style==='hybrid'?2:0;
 function shape(points,fill,stroke=null,lw=.7){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
 ctx.shadowBlur=0;for(const x of [-7.2,6.2])for(const y of [-5.4,5.4]){ctx.fillStyle='#09090a';ctx.strokeStyle=isOutline?col:'#7b7b7b';ctx.lineWidth=.45;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x-2,y-1.7,4,3.4,.6);else ctx.rect(x-2,y-1.7,4,3.4);ctx.fill();ctx.stroke()}

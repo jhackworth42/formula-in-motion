@@ -13,7 +13,7 @@ python3 -m http.server 8000
 # Open http://localhost:8000
 ```
 
-No network access is needed to run this prototype. Select any of eight presets, mix silhouette and trail styles, change size and trail duration, adjust speed, or enter fullscreen. If a file viewer disables JavaScript, the embedded static image remains visible.
+No network access is needed to run this prototype. Select any of nine presets, mix silhouette and trail styles, change size and trail duration, adjust speed, or enter fullscreen. If a file viewer disables JavaScript, the embedded static image remains visible.
 
 Build a portable single-file version after modifying the source:
 
@@ -34,14 +34,14 @@ python3 -m unittest discover -s tests
 ## Design decisions
 
 - Deep black ground, charcoal context, ink-blue water, cream racing line.
-- Large red lap number, thin red header rule, bold diagonal red/cream stripes.
+- Large red lap number, engraved red progress rule with amber example safety-car laps, bold diagonal red/cream stripes.
 - Entire circuit dominates the composition; standings run the full left side.
-- F1 silhouettes preserve recognizable wings and wheels while remaining small.
+- Default wing glyph abstracts the front and rear wings into a small luminous marker (11 design pixels). Other silhouettes remain available.
 - Trails are separate from the car icons; multiple designs can be mixed.
 
 ## Status and next steps
 
-The circuit path uses actual OSM coordinates and is closed. The current scene uses **simulated** vehicles, timing, gaps, and team-code markers. It is not a historical 2026 replay. A browser playback test is still needed. The current level of detail is map-derived, not a surveyed engineering model.
+The circuit path uses actual OSM coordinates and is closed. The current scene uses **simulated** vehicles, timing, gaps, and team-code markers. It is not a historical 2026 replay. The lap-progress rule advances with simulated leader distance; amber laps are illustrative, not verified race events. The current level of detail is map-derived, not a surveyed engineering model.
 
 1. Add an authorized historical race telemetry ingest; validate coverage, gaps, timestamps, units, and attribution.
 2. Match GPS positions to the projected circuit and preserve pit-lane positions.
