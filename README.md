@@ -41,7 +41,7 @@ python3 -m unittest discover -s tests
 
 ## Status and next steps
 
-The circuit path uses actual OSM coordinates and is closed. The current scene uses **simulated** vehicles, timing, gaps, and team-code markers. It is not a historical 2026 replay. The lap-progress rule advances with simulated leader distance; amber laps are illustrative, not verified race events. The current level of detail is map-derived, not a surveyed engineering model.
+The circuit path uses actual OSM coordinates and is closed. The current scene uses **simulated** vehicles, timing and gaps; constructor identities follow the published 2026 entry list. It is not a historical 2026 replay. The lap-progress rule advances with simulated leader distance; amber laps are illustrative, not verified race events. The current level of detail is map-derived, not a surveyed engineering model.
 
 1. Add an authorized historical race telemetry ingest; validate coverage, gaps, timestamps, units, and attribution.
 2. Match GPS positions to the projected circuit and preserve pit-lane positions.
@@ -49,6 +49,13 @@ The circuit path uses actual OSM coordinates and is closed. The current scene us
 4. Implement variable-length position-history trails, braking and overtaking effects.
 5. Test smooth motion, typography, color contrast, and fullscreen display at 4K.
 
+## Typography and team emblems
+
+- Geometric title uses Jost Bold with its built-in single-storey a; the lap number uses Jost Bold Italic and standings use Manrope. Font licenses are under `assets/fonts/` and embedded in the portable brand pack.
+- The 11 constructor emblems come from [this 2026 logo collection](https://github.com/teresakrchen/f1-team-logo-2026); constructor assignments are based on the [2026 Formula 1 teams list](https://www.formula1.com/en/teams). Selected monochrome logos are tinted to suit the artwork. All logos retain their original mark geometry; this is a visual prototype, not licensed commercial branding.
+- `python scripts/build_brand.py` creates `data/brand.js` from local assets (Pillow and fontTools required). `python scripts/render_preview.py` rebuilds the static fallback (Pillow and Inkscape required).
+- The existing circuit geometry and the wing-glyph/trail system are unchanged.
+
 ## Data and rights
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the Open Database License (ODbL). See `data/PROVENANCE.md`. Constructor branding and Formula 1 trademarks belong to their respective owners; this prototype uses demo codes/colors, not licensed official logos. No affiliation implied. Confirm rights before commercial distribution.
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the Open Database License (ODbL). See `data/PROVENANCE.md`. Constructor branding and Formula 1 trademarks belong to their respective owners; this prototype uses constructor emblem images for design review, not licensed commercial branding. No affiliation implied. Confirm rights before commercial distribution.

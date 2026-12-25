@@ -10,6 +10,7 @@ html=(root/'src/index.template.html').read_text()
 for placeholder,value in {
     '__STATIC_PREVIEW__':data_url(root/'assets/preview.jpg','image/jpeg'),
     '/* __GENERATED_DATA__ */':'const DATA='+json.dumps(data,separators=(',',':'))+';',
+    '/* __BRAND_JS__ */':(root/'data/brand.js').read_text(),
     '/* __STUDIO_JS__ */':(root/'src/studio.js').read_text()
 }.items():
     assert html.count(placeholder)==1, placeholder
