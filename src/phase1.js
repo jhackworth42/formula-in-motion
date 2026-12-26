@@ -42,9 +42,17 @@ function engravedLapRule(x,y,w,progress){
   for(let i=1;i<58;i++)line(x+i*step,y-3.5,x+i*step,y+3.5,'rgba(0,0,0,.27)',.75);
   ctx.restore();
 }
+// Rasterize expensive map/road vectors once per road style, not once per frame.
+const roadCache=new Map();
+function roadLayer(mode){
+ if(roadCache.has(mode))return roadCache.get(mode);
+ const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+ const saved=ctx;ctx=canvas.getContext('2d',{alpha:false});
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.save();ctx.beginPath();ctx.rect(left,mapTop,mw,mh);ctx.clip();ctx.drawImage(map,ox,oy,1600*zoom,900*zoom);ctx.restore();
+ drawRoad(mode);ctx=saved;roadCache.set(mode,canvas);return canvas;
+}
 function backdrop(options){
-ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.save();ctx.beginPath();ctx.rect(left,mapTop,mw,mh);ctx.clip();if(map.complete&&map.naturalWidth)ctx.drawImage(map,ox,oy,1600*zoom,900*zoom);ctx.restore();
-drawRoad(options.road);
+ctx.drawImage(roadLayer(options.road),0,0);
 ctx.fillStyle='#000';ctx.fillRect(0,0,W,mapTop);ctx.fillRect(0,0,left,H);
 const titleX=279,titleY=11,titleH=79,titleW=titleH*BRAND.title.ratio;
 if(titleArt.complete&&titleArt.naturalWidth)ctx.drawImage(titleArt,titleX,titleY,titleW,titleH);else text('abu dhabi',titleX,90,88,'#f4e9d2','Art Sans','700');
@@ -71,13 +79,22 @@ line(23,1007,226,1007,'#d2c7ad',1);let se=15+Math.floor(simTime),mins=30+Math.fl
 text('© OpenStreetMap',1560,H-12,11,'#6c6c6c','Arial','400','right');
 }
 function drawTrail(car,style,secs,options={}){
-if(style==='none')return;let hist=car.history.filter(e=>simTime-e.t<=secs);if(hist.length<2)return;
-const rails=options.road==='rails'?[-5,5]:style==='dual'?[-1.8,1.8]:style==='triple'?[-2.3,0,2.3]:style==='comet'?[-2,0,2]:[0];
-function stroke(off,glow,thickness,opacity,ink=car.color){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=ink;ctx.shadowColor=ink;ctx.shadowBlur=glow;let stride=Math.max(1,Math.ceil(hist.length/14));for(let i=1;i<hist.length;i+=stride){const end=Math.min(hist.length-1,i+stride-1),a=hist[i-1],u=Math.max(0,1-(simTime-hist[end].t)/secs);ctx.globalAlpha=opacity*Math.pow(u,style==='gradient'?1.2:1.75);ctx.lineWidth=Math.max(.35,thickness*(.2+.8*u));ctx.beginPath();ctx.moveTo(a.x-Math.sin(a.a)*off,a.y+Math.cos(a.a)*off);for(let j=i;j<=end;j++){const b=hist[j];ctx.lineTo(b.x-Math.sin(b.a)*off,b.y+Math.cos(b.a)*off)}ctx.stroke()}ctx.restore()}
-if(style==='silk'||style==='comet'||style==='gradient')stroke(0,10,9,.22);
-for(const off of rails)stroke(off,style==='filament'?4:6,options.road==='rails'?2.3:style==='silk'?3.4:style==='comet'?2.3:1.8,.95);
-if(options.leader==='double'&&car===currentLeader()){stroke(-5.5,5,2.0,.95,'#f5e9cf');stroke(5.5,5,2.0,.95,car.color);}
-
+ if(style==='none')return;const hist=car.history.filter(e=>simTime-e.t<=secs);if(hist.length<2)return;
+ const rails=options.road==='rails'?[-5,5]:style==='dual'?[-1.8,1.8]:style==='triple'?[-2.3,0,2.3]:[0];
+ // Feathered opacity with broad translucent underglow; avoid hundreds of costly shadowBlur operations.
+ function stroke(off,thickness,opacity,ink=car.color,bands=10){
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=ink;ctx.shadowBlur=0;
+  const stride=Math.max(1,Math.ceil((hist.length-1)/bands));
+  for(let i=1;i<hist.length;i+=stride){
+   const end=Math.min(hist.length-1,i+stride-1),a=hist[i-1],u=Math.max(0,1-(simTime-hist[end].t)/secs);
+   ctx.globalAlpha=opacity*Math.pow(u,1.65);ctx.lineWidth=Math.max(.35,thickness*(.25+.75*u));
+   ctx.beginPath();ctx.moveTo(a.x-Math.sin(a.a)*off,a.y+Math.cos(a.a)*off);
+   for(let j=i;j<=end;j++){const b=hist[j];ctx.lineTo(b.x-Math.sin(b.a)*off,b.y+Math.cos(b.a)*off);}ctx.stroke();
+  }ctx.restore();
+ }
+ if(style==='silk'){stroke(0,15,.085,car.color,7);stroke(0,8,.19,car.color,8);}
+ for(const off of rails)stroke(off,options.road==='rails'?2.3:style==='silk'?3.4:1.8,.97);
+ if(options.leader==='double'&&car===currentLeader()){stroke(-5.5,2.0,.95,'#f5e9cf');stroke(5.5,2.0,.95,car.color);}
 }
 function drawCar(c,p,style,size){
 ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.scale(size/22,size/22);let col=c.color;ctx.lineJoin='round';ctx.lineCap='round';
@@ -180,13 +197,44 @@ function leaderGlyph(c,p,mode,size){
  }
  ctx.restore();
 }
+function brakingAmount(c){return Math.max(0,Math.min(1,(c.brake-.12)/.60));}
+function trailSeconds(c,mode){
+ const b=brakingAmount(c);return ['core','both','edge','chevron'].includes(mode)?4*(1-.83*b):4;
+}
 function brakeLight(c,p,mode){
- if(mode==='off'||c.brake<.07)return;
- const b=c.brake;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);
+ const b=brakingAmount(c);if(mode==='off'||b<=.02)return;
+ // Keep the team-coloured trail, with neutral ivory only to distinguish braking from team identity.
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
  if(mode==='core'||mode==='both'){
-   ctx.shadowColor=c.color;ctx.shadowBlur=13*b;ctx.strokeStyle=c.color;ctx.globalAlpha=.7*b;ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(2,0);ctx.stroke();ctx.shadowBlur=0;ctx.strokeStyle='#fbf1d9';ctx.globalAlpha=b;ctx.lineWidth=2.3;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(1,0);ctx.stroke();
+  ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.strokeStyle=c.color;ctx.globalAlpha=.35*b;ctx.lineWidth=15;ctx.beginPath();ctx.moveTo(-23,0);ctx.lineTo(-3,0);ctx.stroke();
+  ctx.globalAlpha=.97*b;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-21,0);ctx.lineTo(-4,0);ctx.stroke();
+  ctx.strokeStyle='#fff1d2';ctx.globalAlpha=b;ctx.lineWidth=2.8;ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(-6,0);ctx.stroke();
+  ctx.rotate(-p.a);ctx.translate(-p.x,-p.y);
  }
- if(mode==='cross'||mode==='both'){ctx.shadowColor=c.color;ctx.shadowBlur=7;ctx.strokeStyle=c.color;ctx.globalAlpha=b*.85;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-5,-7);ctx.lineTo(-5,7);ctx.stroke();ctx.globalAlpha=b*.25;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(-7,8);ctx.stroke();}
+ if(mode==='cross'||mode==='both'){
+  // Twin, bright edge notches: cream centers with team-coloured skirts, not another car.
+  for(const d of [11,22,34]){
+   const q=sample(c.d-d),nx=-Math.sin(q.a),ny=Math.cos(q.a),a=b*(1-d/65);
+   for(const sign of [-1,1]){
+    ctx.globalAlpha=a*.52;line(q.x+nx*sign*7,q.y+ny*sign*7,q.x+nx*sign*17,q.y+ny*sign*17,c.color,5);
+    ctx.globalAlpha=a;line(q.x+nx*sign*8,q.y+ny*sign*8,q.x+nx*sign*15,q.y+ny*sign*15,'#fff1d2',2.6);
+   }
+  }
+ }
+ if(mode==='edge'){
+  // Light up the asphalt shoulders in a short, fading ribbon behind the braking car.
+  for(const side of [-1,1])for(const [w,alpha,ink] of [[8,.26,c.color],[3.2,.94,'#fff1d2']]){
+   ctx.globalAlpha=b*alpha;ctx.strokeStyle=ink;ctx.lineWidth=w;ctx.beginPath();
+   for(let j=0;j<=12;j++){const q=sample(c.d-6-j*3),x=q.x-Math.sin(q.a)*side*8,y=q.y+Math.cos(q.a)*side*8;j?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+  }
+ }
+ if(mode==='chevron'){
+  // Three inward-pointing geometric ticks on either shoulder signal deceleration.
+  for(const d of [10,24,38]){
+   const q=sample(c.d-d);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.a);ctx.strokeStyle=c.color;ctx.globalAlpha=b*(1-d/65);ctx.lineWidth=3.2;
+   for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(-5,side*15);ctx.lineTo(0,side*8);ctx.lineTo(5,side*15);ctx.stroke();}ctx.restore();
+  }
+ }
  ctx.restore();
 }
 // Fixed-step replay shared by both canvases. Data is explicitly fictional, never historical telemetry.
@@ -219,64 +267,120 @@ function setFrame(f){
   }
  }
 }
+// Select a real bend on the stored geometry with strong simulated deceleration.
+// The lab uses the SAME samples and the same fixed camera on both panels.
+const labCarIndex=1,labCar=cars[labCarIndex];
+let labPeak=6*fps,peakScore=-1;
+for(let f=5*fps;f<(duration-4)*fps;f++){
+ const q=states[f][labCarIndex];if(q.b<.55)continue;
+ const a=sample(q.d-17),z=sample(q.d+26),turn=Math.abs(Math.atan2(Math.sin(z.a-a.a),Math.cos(z.a-a.a)));
+ const p=sample(q.d);if(p.x<left+130||p.x>W-130||p.y<mapTop+120||p.y>H-120)continue;
+ const score=turn*.75+q.b*.25;
+ if(score>peakScore){peakScore=score;labPeak=f;}
+}
+const labStart=Math.max(0,labPeak/fps-2.6),labEnd=Math.min(duration,labPeak/fps+3.4);
+const scenePoints=[];for(let f=Math.max(0,Math.floor((labStart-1.3)*fps));f<=Math.floor(labEnd*fps);f+=3)scenePoints.push(sample(states[f][labCarIndex].d));
+const xs=scenePoints.map(p=>p.x),ys=scenePoints.map(p=>p.y);
+const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+const labZoom=Math.min(4.1,W/(Math.max(...xs)-Math.min(...xs)+145),H/(Math.max(...ys)-Math.min(...ys)+110));
 const baseline=Object.freeze({road:'off',leader:'ring',history:'off',brake:'off',date:false});
 const groups=[
  {key:'road',label:'Road lighting',desc:'Same exact circuit; choose the road bed and moving rails.',opts:[['asphalt','Illuminated asphalt'],['rails','Dual light rails']]},
  {key:'leader',label:'P1 identity',desc:'One leader, one signature. Compare these original P1 marks and the double trail.',opts:[['seal','P1 circular seal'],['wingP1','P1 racing wing'],['block','P1 geometric block'],['double','Ivory + team double trail']]},
  {key:'history',label:'Lap leadership',desc:'Fictional lap-leader history; the next completed lap is recorded live in the demo.',opts:[['under','Secondary team-color strip'],['integrated','Integrated color rule']]},
- {key:'brake',label:'Braking',desc:'Team color never changes. Compare trail compression and local light cues.',opts:[['core','Compress + white-hot core'],['cross','Team-color cross beam'],['both','Compression + cross beam']]},
+ {key:'brake',label:'Braking',desc:'Full map: team colors stay constant.',opts:[['both','Compression + cross beam'],['edge','Brake-zone edge lights'],['chevron','Geometric deceleration ticks'],['core','Compress + white-hot core'],['cross','Cross beam only']]},
+ {key:'lab',label:'Brake lab · zoom',desc:'One car, one corner, synchronized at half speed. Loop the same six seconds.',opts:[['both','01 · Compression + cross beam'],['edge','02 · Illuminated road edges'],['chevron','03 · Geometric deceleration ticks']]},
  {key:'date',label:'Race date',desc:'Date underneath the local clock, using the existing typographic hierarchy.',opts:[['true','06 DECEMBER 2026']]},
  {key:'mix',label:'Combine favorites',desc:'Mix individual options; the original stays on the left.',opts:[]}
 ];
-let selected='road',choice='asphalt',view='split',playing=false,rate=1,clock=0,dirty=true;
-const settings={road:'asphalt',leader:'double',history:'under',brake:'core',date:true};
+let selected='mix',choice='',view='b',playing=false,rate=1,clock=0,dirty=true,fullClock=0,fullRate=1,fullView='b';
+const preferred={road:'asphalt',leader:'wingP1',history:'under',brake:'both',date:true};
+const settings={...preferred};
 const canvasA=el('artA'),canvasB=el('artB');
-function optsB(){if(selected==='mix')return {...settings};return {...baseline,[selected]:selected==='date'?true:choice};}
+function optsB(){if(selected==='mix')return {...settings};if(selected==='lab')return {...preferred,brake:choice};if(selected==='brake')return {...settings,brake:choice};return {...baseline,[selected]:selected==='date'?true:choice};}
+const spriteCache=new Map();
+function carSprite(c,p,size){
+ const key=c.color+'|'+size;
+ if(!spriteCache.has(key)){const img=document.createElement('canvas');img.width=44;img.height=44;const original=ctx;ctx=img.getContext('2d');drawCar(c,{x:22,y:22,a:0},'hybrid',size);ctx=original;spriteCache.set(key,img);}
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.drawImage(spriteCache.get(key),-22,-22);ctx.restore();
+}
+function renderLab(canvas,options){
+ ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#08090a';ctx.fillRect(0,0,W,H);ctx.save();
+ ctx.translate(W/2,H/2);ctx.scale(labZoom,labZoom);ctx.translate(-cx,-cy);
+ ctx.drawImage(roadLayer('asphalt'),0,0);
+ drawTrail(labCar,'silk',trailSeconds(labCar,options.brake),{road:'asphalt',leader:'off'});
+ const p=sample(labCar.d);brakeLight(labCar,p,options.brake);drawCar(labCar,p,'hybrid',17);
+ ctx.restore();
+}
 function render(canvas,options){
- ctx=canvas.getContext('2d');backdrop(options);const leader=currentLeader();
- for(const c of cars){let seconds=4;if(options.brake==='core'||options.brake==='both')seconds=Math.max(.75,4*(1-.72*c.brake));drawTrail(c,'silk',seconds,options);}
- for(const c of cars){const p=sample(c.d);brakeLight(c,p,options.brake);drawCar(c,p,'hybrid',c===leader?17*1.17:17);}
+ ctx=canvas.getContext('2d',{alpha:false});backdrop(options);const leader=currentLeader();
+ for(const c of cars)drawTrail(c,'silk',trailSeconds(c,options.brake),options);
+ for(const c of cars){const p=sample(c.d);brakeLight(c,p,options.brake);carSprite(c,p,c===leader?17*1.17:17);}
  leaderGlyph(leader,sample(leader.d),options.leader,17);
 }
+let drawCount=0;
 function update(){
- setFrame(clock*fps); const B=optsB();render(canvasA,baseline);render(canvasB,B);
- el('timeline').value=clock;el('timeReadout').textContent=clock.toFixed(1)+'s / '+duration+'s';
- el('lapReadout').textContent='Lap '+(Math.floor(lapProgress())+1)+' / 58 · P1 '+currentLeader().abbr;
+ setFrame(clock*fps);const B=optsB(),lab=selected==='lab',A=selected==='brake'?{...settings,brake:'off'}:baseline;
+ // Don't draw a hidden 1920x1080 panel; regenerate when user switches to it.
+ if(view!=='b'){if(lab)renderLab(canvasA,{brake:'off'});else render(canvasA,A);el('screenA').classList.add('loaded');}
+ if(view!=='a'){if(lab)renderLab(canvasB,B);else render(canvasB,B);el('screenB').classList.add('loaded');}
+ el('timeline').value=clock;el('timeReadout').textContent=lab?(clock-labStart).toFixed(1)+'s / '+(labEnd-labStart).toFixed(1)+'s':clock.toFixed(1)+'s / '+duration+'s';
+ el('lapReadout').textContent=lab?'PIA · McLaren · isolated demo':'Lap '+(Math.floor(lapProgress())+1)+' / 58 · P1 '+currentLeader().abbr;
  el('brakeReadout').textContent=selected==='brake'?'Demo braking: '+cars.filter(c=>c.brake>.3).length+' cars':'';
- el('screenA').classList.add('loaded');el('screenB').classList.add('loaded');
- window.__phase1={frame:frameIndex,leader:currentLeader().abbr,options:B,lap:Math.floor(lapProgress())+1,lapEvents:lapEvents.filter(e=>e.frame<=frameIndex),braking:cars.filter(c=>c.brake>.3).map(c=>c.abbr)};
+ if(lab){const q=states[frameIndex][labCarIndex],b=brakingAmount(labCar);el('brakeMeter').style.width=(b*100)+'%';el('brakeStatus').textContent=b>.1?'BRAKING · '+Math.round(b*100)+'%':'NO BRAKING';el('brakeStatus').classList.toggle('braking',b>.1);el('speedMeter').textContent=Math.round(q.v/labCar.speed*100)+'% of free speed';}
+ window.__phase1={frame:frameIndex,leader:currentLeader().abbr,options:B,lap:Math.floor(lapProgress())+1,lapEvents:lapEvents.filter(e=>e.frame<=frameIndex),braking:cars.filter(c=>c.brake>.3).map(c=>c.abbr),drawCount:++drawCount,view,lab,labPeak,labStart,labEnd,labBrake:brakingAmount(labCar)};
 }
 function mark(){dirty=true;}
+// Fit the whole artwork into the visible viewport in single-view mode, even with expanded controls.
+function fitPanels(){
+ const top=el('panels').getBoundingClientRect().top+window.scrollY;
+ el('panels').style.setProperty('--available-height',Math.max(210,window.innerHeight-top-42)+'px');
+}
+const resizeObserver=new ResizeObserver(fitPanels);resizeObserver.observe(document.querySelector('.controls'));
+window.addEventListener('resize',fitPanels);
 function displayControls(){
  const g=groups.find(x=>x.key===selected);el('description').textContent=g.desc;
  el('variant').innerHTML='';for(const [v,label] of g.opts){const o=document.createElement('option');o.value=v;o.textContent=label;el('variant').append(o);}
  el('variant').value=choice;el('variant').hidden=selected==='mix';el('mix').hidden=selected!=='mix';
- el('variantHeading').textContent=selected==='mix'?'Mixed preview':g.opts.find(x=>x[0]===choice)?.[1]||g.label;
+ el('variantHeading').textContent=selected==='mix'?'Selected combination':g.opts.find(x=>x[0]===choice)?.[1]||g.label;
+ const lab=selected==='lab';el('labInfo').hidden=!lab;el('panels').classList.toggle('lab',lab);
+ el('headingA').textContent=lab||selected==='brake'?'A — No brake lighting':'A — Original';
+ el('tagA').textContent=lab?'Same car, same speed':selected==='brake'?'Selected combo, brake lighting off':'Hybrid · Silk fade · 17px · 4s';
+ el('jump').textContent=lab?'Peak braking':'Preview moment';
  document.querySelectorAll('[data-group]').forEach(b=>b.classList.toggle('active',b.dataset.group===selected));mark();
 }
-for(const g of groups){const b=document.createElement('button');b.textContent=g.label;b.dataset.group=g.key;b.onclick=()=>{selected=g.key;choice=g.opts[0]?.[0]||'';displayControls()};el('tabs').append(b);}
+for(const g of groups){const b=document.createElement('button');b.textContent=g.label;b.dataset.group=g.key;b.onclick=()=>{
+ const wasLab=selected==='lab';if(wasLab&&g.key!=='lab'){clock=fullClock;rate=fullRate;el('speed').value=String(rate);el('timeline').min=0;el('timeline').max=duration;playing=false;el('play').textContent='Play';setView(fullView);}
+ if(!wasLab&&g.key==='lab'){fullClock=clock;fullRate=rate;fullView=view;clock=labStart;rate=.5;el('speed').value='.5';el('timeline').min=labStart;el('timeline').max=labEnd;playing=true;el('play').textContent='Pause';setView('split');}
+ if(g.key==='brake')setView('split');
+ selected=g.key;choice=g.opts[0]?.[0]||'';displayControls();
+};el('tabs').append(b);}
 el('variant').onchange=e=>{choice=e.target.value;displayControls()};
-for(const g of groups.filter(x=>x.key!=='mix')){
+for(const g of groups.filter(x=>x.key!=='mix'&&x.key!=='lab')){
  const label=document.createElement('label');label.textContent=g.label;const select=document.createElement('select');
  for(const [v,t] of [['off','Original'],...g.opts]){const o=document.createElement('option');o.value=v;o.textContent=t;select.append(o);}
  select.value=g.key==='date'?'true':settings[g.key];select.onchange=()=>{settings[g.key]=g.key==='date'?select.value==='true':g.key==='leader'&&select.value==='off'?'ring':select.value;mark()};label.append(select);el('mix').append(label);
 }
-function setView(v){view=v;el('panels').dataset.view=v;document.querySelectorAll('[data-view]').forEach(b=>{if(b.tagName==='BUTTON')b.classList.toggle('active',b.dataset.view===v)});}
+function setView(v){view=v;el('panels').dataset.view=v;document.querySelectorAll('[data-view]').forEach(b=>{if(b.tagName==='BUTTON')b.classList.toggle('active',b.dataset.view===v)});mark();}
 document.querySelectorAll('button[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
-function toggle(){playing=!playing;if(playing&&clock>=duration)clock=0;el('play').textContent=playing?'Pause':'Play';mark();}
+function toggle(){playing=!playing;if(playing&&clock>=(selected==='lab'?labEnd:duration))clock=selected==='lab'?labStart:0;el('play').textContent=playing?'Pause':'Play';mark();}
 el('play').onclick=toggle;
-el('reset').onclick=()=>{clock=0;mark()};
+el('reset').onclick=()=>{clock=selected==='lab'?labStart:0;mark()};
 el('timeline').oninput=e=>{clock=Number(e.target.value);mark()};
 el('speed').onchange=e=>{rate=Number(e.target.value)};
-el('jump').onclick=()=>{clock=selected==='brake'?5.7:selected==='history'?Math.min(duration,(lapEvents[0]?.frame||300)/fps+1):15;mark()};
+el('jump').onclick=()=>{if(selected==='lab'){clock=labPeak/fps;playing=false;el('play').textContent='Play';}else clock=selected==='brake'?labPeak/fps:selected==='history'?Math.min(duration,(lapEvents[0]?.frame||300)/fps+1):15;mark()};
 el('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else el('panels').requestFullscreen()};
 document.addEventListener('keydown',e=>{if(['INPUT','SELECT','BUTTON','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key.toLowerCase()==='a')setView('a');if(e.key.toLowerCase()==='b')setView('b');});
-displayControls();setView('split');
+displayControls();setView('b');fitPanels();
 let last=performance.now(),lastRender=0;
 function tick(now){
- const dt=Math.min(.1,(now-last)/1000);last=now;if(playing){clock+=dt*rate;if(clock>=duration){clock=duration;playing=false;el('play').textContent='Play';}mark();}
- if(map.complete&&map.naturalWidth&&titleArt.complete&&document.fonts.status==='loaded'&&dirty&&now-lastRender>=33){try{update();dirty=false;lastRender=now;}catch(e){el('error').textContent=e.message;playing=false;dirty=false;}}
+ // Wall-clock timing: skipped frames never slow the replay down. Pause on hidden tabs.
+ const dt=Math.max(0,(now-last)/1000);last=now;if(playing){clock+=dt*rate;
+ if(selected==='lab'){if(clock>=labEnd)clock=labStart+(clock-labStart)%(labEnd-labStart);}
+ else if(clock>=duration){clock=duration;playing=false;el('play').textContent='Play';}mark();}
+ if(map.complete&&map.naturalWidth&&titleArt.complete&&document.fonts.status==='loaded'&&dirty&&now-lastRender>=15){try{update();dirty=false;lastRender=now;}catch(e){el('error').textContent=e.message;playing=false;dirty=false;}}
  requestAnimationFrame(tick);
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){playing=false;el('play').textContent='Play';}last=performance.now();});
 requestAnimationFrame(tick);
 })();

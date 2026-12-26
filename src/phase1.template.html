@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Formula in Motion — Phase 1</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Formula in Motion — Phase 1.1</title>
 <style>
 :root{color-scheme:dark;--paper:#eee4d0;--dim:#9c9a93;--red:#ef321f;background:#111214;color:var(--paper);font-family:Arial,sans-serif}
 *{box-sizing:border-box}body{margin:0}main{max-width:1920px;margin:auto;padding:20px 24px 30px}
@@ -12,25 +12,26 @@ button:hover,select:hover{border-color:#bfb4a0}.active{color:#101012;background:
 #variant{min-width:240px}.viewButtons{display:flex;gap:5px}.timeline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.timeline input{min-width:150px;flex:1;accent-color:var(--red)}.small{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
 #panels{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.panel{min-width:0}.panel h2{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;letter-spacing:.055em;text-transform:uppercase;margin:0 0 9px}.tag{font-size:11px;letter-spacing:0;font-weight:400;color:var(--dim);text-transform:none}
 .screen{position:relative;width:100%;aspect-ratio:16/9;border:1px solid #393739;background:#000;overflow:hidden}.screen canvas,.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}.screen canvas{visibility:hidden}.screen.loaded canvas{visibility:visible}.screen.loaded img{visibility:hidden}
-#panels[data-view=a],#panels[data-view=b]{grid-template-columns:1fr}#panels[data-view=a] .panelB,#panels[data-view=b] .panelA{display:none}#panels[data-view=a] .screen,#panels[data-view=b] .screen{max-width:min(100%,calc((100vh - 230px)*16/9));margin:auto}
+#panels[data-view=a],#panels[data-view=b]{grid-template-columns:1fr}#panels[data-view=a] .panelB,#panels[data-view=b] .panelA{display:none}#panels[data-view=a] .screen,#panels[data-view=b] .screen{max-width:min(100%,calc(var(--available-height,600px)*16/9));margin:auto}
 #panels:fullscreen{background:#000;display:grid;align-items:center;padding:12px}#panels:fullscreen .screen{max-width:none}#panels:fullscreen .panel h2{display:none}
-#mix{display:flex;gap:12px;flex-wrap:wrap}#mix label{font-size:11px;color:var(--dim);display:grid;gap:5px;flex:1;min-width:160px}#mix[hidden],[hidden]{display:none!important}
+#labInfo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;background:#101113;border:1px solid #373737;border-radius:4px;font-size:12px}#brakeStatus{font-weight:700;min-width:120px;color:#aaa}#brakeStatus.braking{color:#fff0d0}#brakeTrack{width:180px;height:7px;background:#303031;border-radius:4px;overflow:hidden}#brakeMeter{height:100%;width:0;background:#f1e6cc}#speedMeter{font-variant-numeric:tabular-nums;color:#a4a099}#panels.lab .screen{border-color:#5b564b}#mix{display:flex;gap:12px;flex-wrap:wrap}#mix label{font-size:11px;color:var(--dim);display:grid;gap:5px;flex:1;min-width:160px}#mix[hidden],[hidden]{display:none!important}
 .note{margin:14px 0 0;font-size:12px;color:#a6a19a;line-height:1.5}#error{color:#ffa08c}
 @media(max-width:760px){main{padding:10px}.controls{position:relative}.panel h2{font-size:11px}#panels{gap:7px}.tag{display:none}#panels[data-view=a] .screen,#panels[data-view=b] .screen{max-width:none}}
 </style></head><body><main>
-<header><div><h1>Formula in Motion — Phase 1</h1><p>Yas Marina · synchronized visual experiments</p></div><div class="row"><button id="fullscreen">Fullscreen</button></div></header>
+<header><div><h1>Formula in Motion — Phase 1.1</h1><p>Yas Marina · selected design + braking lab</p></div><div class="row"><button id="fullscreen">Fullscreen</button></div></header>
 <section class="controls" aria-label="Experiment controls">
 <div id="tabs"></div>
 <div class="selectRow"><div class="row"><select id="variant" aria-label="Variation"></select><p id="description"></p></div><div class="viewButtons"><button data-view="split">Side by side</button><button data-view="a">A · Original</button><button data-view="b">B · Variant</button></div></div>
 <div id="mix" hidden></div>
+<div id="labInfo" hidden><b id="brakeStatus">NO BRAKING</b><div id="brakeTrack"><div id="brakeMeter"></div></div><span id="speedMeter"></span><span style="color:var(--dim);margin-left:auto">Same simulated input in A and B · loops at 0.5× · Peak braking freezes the effect</span></div>
 <div class="timeline"><button id="play">Play</button><button id="reset">Restart</button><button id="jump" title="Jump to a useful moment in the selected experiment">Preview moment</button><input id="timeline" type="range" min="0" max="50" step=".05" value="0" aria-label="Replay position"><span class="small" id="timeReadout">0.0s / 50s</span><select id="speed" aria-label="Replay speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="3">3×</option></select></div>
 <div class="row small"><span id="lapReadout"></span><span id="brakeReadout"></span><span id="error"></span><span style="margin-left:auto">Space: play/pause · A/B: full-size switch</span></div>
 </section>
 <div id="panels" data-view="split">
-<div class="panel panelA"><h2>A — Original <span class="tag">Hybrid · Silk fade · 17px · 4s</span></h2><div class="screen" id="screenA"><img alt="Static original Yas Marina artwork" src="__STATIC_PREVIEW__"><canvas id="artA" width="1920" height="1080"></canvas></div></div>
-<div class="panel panelB"><h2>B — <span id="variantHeading">Illuminated asphalt</span></h2><div class="screen" id="screenB"><canvas id="artB" width="1920" height="1080"></canvas></div></div>
+<div class="panel panelA"><h2><span id="headingA">A — Original</span> <span class="tag" id="tagA">Hybrid · Silk fade · 17px · 4s</span></h2><div class="screen" id="screenA"><img alt="Static original Yas Marina artwork" src="__STATIC_PREVIEW__"><canvas id="artA" width="1920" height="1080"></canvas></div></div>
+<div class="panel panelB"><h2>B — <span id="variantHeading">Selected combination</span></h2><div class="screen" id="screenB"><canvas id="artB" width="1920" height="1080"></canvas></div></div>
 </div>
-<p class="note">Same simulated cars, clock, route and starting state on both sides. Original approved geometry remains untouched. Past lap leaders and braking scenarios are scripted demo data, not historical telemetry. Select a category, compare A/B, or combine favorites. © OpenStreetMap contributors.</p>
+<p class="note">Same simulated cars, clock, route and starting state on both sides. Original approved geometry remains untouched. Past lap leaders and braking scenarios are scripted demo data, not historical telemetry. The selected combination opens in full-size mode. Brake lab isolates one car and loops the same corner; compare A (no brake lighting) with B (your selected effect). © OpenStreetMap contributors.</p>
 </main><script>
 /* __GENERATED_DATA__ */
 /* __BRAND_JS__ */
