@@ -10,7 +10,7 @@ with sync_playwright() as p:
  get=lambda:pg.evaluate('window.__phase2')
  snap=lambda:pg.evaluate("['artA','artB'].map(id=>document.getElementById(id).toDataURL())")
  a,b0=snap();seen=set()
- assert get()['scenario']=='map' and get()['variant']=='map-ink' and get()['workingMap']=='map-ink'
+ assert get()['scenario']=='map' and get()['variant']=='map-ink' and get()['workingMap']=='map-ink' and get()['workingMotion']=='expressive'
  for opt in ['map-clean','map-ink','map-wire','map-planes','map-silver']:
   pg.locator('#variant').select_option(opt);pg.wait_for_function('x=>window.__phase2.variant===x',arg=opt)
   aa,bb=snap();assert aa==a and aa!=bb;seen.add(bb)

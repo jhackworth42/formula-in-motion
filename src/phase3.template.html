@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Formula in Motion — Phase 3</title>
+<style>
+:root{color-scheme:dark;--paper:#eee4d0;--dim:#9c9a93;--red:#ef321f;background:#111214;color:var(--paper);font-family:Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0}main{max-width:1920px;margin:auto;padding:20px 24px 30px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:23px;margin:0;font-weight:700;letter-spacing:-.04em}header p{margin:5px 0 0;color:var(--dim);font-size:13px}
+button,select{font:inherit;font-size:13px;border:1px solid #484749;border-radius:5px;color:var(--paper);background:#232427;padding:10px 13px;cursor:pointer}
+button:hover,select:hover{border-color:#bfb4a0}.active{color:#101012;background:var(--paper);border-color:var(--paper)}
+#play{background:var(--red);border-color:var(--red);color:#fff;min-width:85px;font-weight:bold}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.controls{position:sticky;top:0;z-index:3;background:#17181a;border:1px solid #323336;border-radius:9px;padding:14px;margin-bottom:16px;display:grid;gap:13px}
+#tabs{display:flex;gap:7px;flex-wrap:wrap}.selectRow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}.selectRow p{margin:0;color:var(--dim);font-size:13px;line-height:1.45}
+#variant{min-width:240px}.viewButtons{display:flex;gap:5px}.timeline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.timeline input{min-width:150px;flex:1;accent-color:var(--red)}.small{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+#panels{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.panel{min-width:0}.panel h2{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;letter-spacing:.055em;text-transform:uppercase;margin:0 0 9px}.tag{font-size:11px;letter-spacing:0;font-weight:400;color:var(--dim);text-transform:none}
+.screen{position:relative;width:100%;aspect-ratio:16/9;border:1px solid #393739;background:#000;overflow:hidden}.screen canvas,.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}.screen canvas{visibility:hidden}.screen.loaded canvas{visibility:visible}.screen.loaded img{visibility:hidden}
+#panels[data-view=a],#panels[data-view=b]{grid-template-columns:1fr}#panels[data-view=a] .panelB,#panels[data-view=b] .panelA{display:none}#panels[data-view=a] .screen,#panels[data-view=b] .screen{max-width:min(100%,calc(var(--available-height,600px)*16/9));margin:auto}
+#panels:fullscreen{background:#000;display:grid;align-items:center;padding:12px}#panels:fullscreen .screen{max-width:none}#panels:fullscreen .panel h2{display:none}
+#labInfo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;background:#101113;border:1px solid #373737;border-radius:4px;font-size:12px}#brakeStatus{font-weight:700;min-width:120px;color:#aaa}#brakeStatus.braking{color:#fff0d0}#brakeTrack{width:180px;height:7px;background:#303031;border-radius:4px;overflow:hidden}#brakeMeter{height:100%;width:0;background:#f1e6cc}#speedMeter{font-variant-numeric:tabular-nums;color:#a4a099}#panels.lab .screen{border-color:#5b564b}#mix{display:flex;gap:12px;flex-wrap:wrap}#mix label{font-size:11px;color:var(--dim);display:grid;gap:5px;flex:1;min-width:160px}#mix[hidden],[hidden]{display:none!important}
+.note{margin:14px 0 0;font-size:12px;color:#a6a19a;line-height:1.5}#error{color:#ffa08c}
+@media(max-width:760px){main{padding:10px}.controls{position:relative}.panel h2{font-size:11px}#panels{gap:7px}.tag{display:none}#panels[data-view=a] .screen,#panels[data-view=b] .screen{max-width:none}}
+</style></head><body><main>
+<header><div><h1>Formula in Motion — Phase 3</h1><p>Yas Marina · race-event lighting lab</p></div><div class="row"><button id="fullscreen">Fullscreen</button></div></header>
+<section class="controls" aria-label="Event experiment controls">
+<div id="tabs"></div>
+<div class="selectRow"><div class="row"><select id="variant" aria-label="Variation"></select><p id="description"></p></div><div class="viewButtons"><button id="zoomView">Zoomed scene</button><button data-view="split">Side by side</button><button data-view="a">A · Baseline</button><button data-view="b">B · Variant</button></div></div>
+
+<div id="labInfo">Same scripted movement, time and track in A and B</div>
+<div class="timeline"><button id="play">Play</button><button id="reset">Restart</button><button id="jump" title="Freeze the selected event at its most useful comparison moment">Jump to event</button><input id="timeline" type="range" min="0" max="18" step=".05" value="0" aria-label="Replay position"><span class="small" id="timeReadout">0.0s / 18s</span><select id="speed" aria-label="Replay speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="3">3×</option></select></div>
+<div class="row small"><span id="lapReadout"></span><span id="brakeReadout"></span><span>Ink Atlas · Expressive trails</span><span id="error"></span><span style="margin-left:auto">Space: play/pause · A/B: full-size switch</span></div>
+</section>
+<div id="panels" data-view="split">
+<div class="panel panelA"><h2><span id="headingA">A — Accepted design</span> <span class="tag" id="tagA">No new effect</span></h2><div class="screen" id="screenA"><img alt="Static original Yas Marina artwork" src="__STATIC_PREVIEW__"><canvas id="artA" width="1920" height="1080"></canvas></div></div>
+<div class="panel panelB"><h2>B — <span id="variantHeading">Team-color lane</span></h2><div class="screen" id="screenB"><canvas id="artB" width="1920" height="1080"></canvas></div></div>
+</div>
+<p class="note">Approved map, trails, P1 and brake treatments are retained. Race motion and events are simulated; the final lap is compressed for comparison. The pit lane follows the original OSM geometry, with the tunnel subdued. Timing-line locations are approximate. No marina reflections. © OpenStreetMap contributors.</p>
+</main><script>
+/* __GENERATED_DATA__ */
+/* __BRAND_JS__ */
+/* __PHASE3_JS__ */
+</script></body></html>

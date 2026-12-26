@@ -51,9 +51,9 @@ const groups=[
  {key:'duel',name:'Racing duel',desc:'Accepted shared trail intensity, on top of speed-responsive motion.',opts:[['bright','Shared trail intensity']],peak:5.5,zoom:true}
 ];
 let selected='map',choice='map-ink',view='split',focused=false,playing=false,rate=.5,clock=5,dirty=true,drawCount=0;
-let workingMap='map-ink',workingMotion='balanced';
+let workingMap='map-ink',workingMotion='expressive';
 const choices=Object.fromEntries(groups.map(g=>[g.key,g.opts[0][0]]));
-choices.map='map-ink';
+choices.map='map-ink';choices.speed='expressive';
 const getGroup=()=>groups.find(g=>g.key===selected);
 const canvasA=el('artA'),canvasB=el('artB');
 // Analytic, continuous acceleration and deceleration fixture, not historical telemetry.
