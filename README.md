@@ -13,7 +13,7 @@ python3 -m http.server 8000
 # Open http://localhost:8000
 ```
 
-No network access is needed to run this prototype. Select any of nine presets, mix silhouette and trail styles, change size and trail duration, adjust speed, or enter fullscreen. If a file viewer disables JavaScript, the embedded static image remains visible.
+No network access is needed to run this prototype. Playback starts paused; use the red Play button in the sticky top toolbar or press Space. Select any of nine presets, mix silhouette and trail styles, change size and trail duration, adjust speed, or enter fullscreen. If a file viewer disables JavaScript, the embedded static image remains visible.
 
 Build a portable single-file version after modifying the source:
 
@@ -34,10 +34,10 @@ python3 -m unittest discover -s tests
 ## Design decisions
 
 - Deep black ground, charcoal context, ink-blue water, cream racing line.
-- Large red lap number, engraved red progress rule with amber example safety-car laps, bold diagonal red/cream stripes.
+- Large red lap number, engraved red progress rule with amber example safety-car laps, bold parallel red/cream stripes that bleed off the lower-right edges.
 - Entire circuit dominates the composition; standings run the full left side.
 - Default wing glyph abstracts the front and rear wings into a small luminous marker (11 design pixels). Other silhouettes remain available.
-- Trails are separate from the car icons; multiple designs can be mixed.
+- Trails are separate from the car icons; multiple designs can be mixed. The current simulated leader is labeled P1 on the track and highlighted in the dynamically sorted standings. Select label + ring, ring only or off.
 
 ## Status and next steps
 
@@ -52,7 +52,7 @@ The circuit path uses actual OSM coordinates and is closed. The current scene us
 ## Typography and team emblems
 
 - Geometric title uses Jost Bold with its built-in single-storey a; the lap number uses Jost Bold Italic and standings use Manrope. Font licenses are under `assets/fonts/` and embedded in the portable brand pack.
-- The 11 constructor emblems come from [this 2026 logo collection](https://github.com/teresakrchen/f1-team-logo-2026); constructor assignments are based on the [2026 Formula 1 teams list](https://www.formula1.com/en/teams). Selected monochrome logos are tinted to suit the artwork. All logos retain their original mark geometry; this is a visual prototype, not licensed commercial branding.
+- The 11 constructor emblems come from [this 2026 logo collection](https://github.com/teresakrchen/f1-team-logo-2026); constructor assignments are based on the [2026 Formula 1 teams list](https://www.formula1.com/en/teams). Three transparent PNG emblem sets (artwork colors, ivory, source) are selectable; users can also load a local custom PNG for any team for the current session. Selected monochrome logos are tinted to suit the artwork. All logos retain their original mark geometry; this is a visual prototype, not licensed commercial branding.
 - `python scripts/build_brand.py` creates `data/brand.js` from local assets (Pillow and fontTools required). `python scripts/render_preview.py` rebuilds the static fallback (Pillow and Inkscape required).
 - The existing circuit geometry and the wing-glyph/trail system are unchanged.
 

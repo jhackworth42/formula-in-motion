@@ -7,12 +7,15 @@ const get=id=>{if(!elements.has(id))elements.set(id,{value:({car:'wing',trail:'f
 const sandbox={console,document:{getElementById:get,createElement:()=>get('button'+elements.size)},Image:class {complete=true;naturalWidth=1600;},performance:{now:()=>0},requestAnimationFrame:fn=>queued=fn,DATA:{route:JSON.parse(fs.readFileSync(path.join(root,'data/route.json'))).route,svg:'test'}};
 vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(root,'data/brand.js'),'utf8'),sandbox);vm.runInContext(fs.readFileSync(path.join(root,'src/studio.js'),'utf8'),sandbox);
 queued(16);
-assert.match(get('status').textContent,/Live simulated preview/);
+assert.match(get('status').textContent,/Paused/);
+get('pause').onclick();queued(17);assert.match(get('status').textContent,/Live simulated preview/);
 assert.equal(get('car').value,'wing');
 assert.equal(vm.runInContext('Math.floor(lapProgress())+1',sandbox),50);
 assert(operations.some(x=>x[0]==='fillText'&&x[1]==='50'));
 assert.equal(vm.runInContext('new Set(cars.map(c=>c.mark)).size',sandbox),11);
 assert.equal(vm.runInContext('cars.every(c=>logos[c.mark])',sandbox),true);
+assert.equal(vm.runInContext('currentLeader().abbr',sandbox),'VER');
+vm.runInContext('cars[1].d=cars[0].d+1',sandbox);assert.equal(vm.runInContext('currentLeader().abbr',sandbox),'PIA');vm.runInContext('cars[1].d=cars[0].d-total/22',sandbox);
 assert(operations.filter(x=>x[0]==='drawImage').length>=24);
 for(const style of ['solid','outline','sculpture','hybrid','wing']){get('car').value=style;queued(32);assert.match(get('status').textContent,/Live simulated preview/)}
 vm.runInContext('cars[0].d=leaderStart+total*2.1',sandbox);

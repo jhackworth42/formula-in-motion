@@ -25,20 +25,20 @@ xmin=min(b[0] for b in bounds); ymin=min(b[1] for b in bounds); xmax=max(b[2] fo
 w=xmax-xmin; h=ymax-ymin
 title=f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{xmin} {-ymax} {w} {h}"><g fill="#f4e9d2" transform="scale(1 -1)">{"".join(paths)}</g></svg>'
 logos={}
-# The mark geometry is untouched. Tints reflect the reference artwork.
-tints={'mclaren':'#ff8c24','ferrari':'#f5d34c','haas':'#ef453b','williams':'#65b6ff','alpine':'#e9e5da','audi':'#e8e8e8','red-bull-racing':'#f4e9d2'}
+# Cropped transparent source emblems, normalized into three embedded PNG treatments.
+tints={'mclaren':'#ff8c24','ferrari':'#f5d34c','haas':'#ef453b','williams':'#65b6ff','alpine':'#e9e5da','audi':'#e8e8e8','red-bull-racing':'#f4e9d2','mercedes':'#b9d7d4','aston-martin':'#77ada0','racing-bull':'#e4e5e6','cadillac':'#d9d1be'}
+def png_uri(img):
+    b=BytesIO();img.save(b,format='PNG');return uri(b.getvalue(),'image/png')
+def tinted(img,color):
+    out=img.copy();r,g,b=ImageColor.getrgb(color);pix=out.load()
+    for i in range(out.width):
+        for j in range(out.height):
+            rr,gg,bb,a=pix[i,j]; l=max(rr,gg,bb)/255
+            pix[i,j]=(round(r*l),round(g*l),round(b*l),a)
+    return out
 for file in sorted((root/'assets/logos').glob('*.avif')):
-    img=Image.open(file).convert('RGBA')
-    img=img.crop(img.getbbox())
-    if file.stem in tints:
-        # Monochrome icon: only tint the light pixels, preserve alpha and dark details.
-        r,g,b=ImageColor.getrgb(tints[file.stem]); pix=img.load()
-        for i in range(img.width):
-            for j in range(img.height):
-                rr,gg,bb,a=pix[i,j]; l=max(rr,gg,bb)/255
-                pix[i,j]=(round(r*l),round(g*l),round(b*l),a)
-    b=BytesIO();img.save(b,format='PNG')
-    logos[file.stem]={'src':uri(b.getvalue(),'image/png'),'w':img.width,'h':img.height}
+    img=Image.open(file).convert('RGBA');img=img.crop(img.getbbox())
+    logos[file.stem]={'src':png_uri(tinted(img,tints.get(file.stem,'#f4e9d2'))),'cream':png_uri(tinted(img,'#f4e9d2')),'original':png_uri(img),'w':img.width,'h':img.height}
 fonts={}
 for key,filename in {'lap':'Jost_700Bold_Italic.ttf','regular':'Manrope_400Regular.ttf','bold':'Manrope_700Bold.ttf'}.items():
     f=TTFont(font_dir/filename)
