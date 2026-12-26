@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page.goto((Path(__file__).resolve().parents[1]/'dist/phase1.html').as_uri())
     page.wait_for_function('!!window.__phase1')
     state=lambda:page.evaluate('window.__phase1')
-    assert state()['options']=={'road':'asphalt','leader':'wingP1','history':'under','brake':'both','date':True}
+    assert state()['options']=={'road':'asphalt','leader':'wingP1','history':'under','brake':'blend','date':True}
     assert state()['view']=='b'
     page.locator('button[data-view="split"]').click()
     page.wait_for_function("window.__phase1.view==='split'")
@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     assert state()['labBrake']>.8
     a,first=snapshot()
     b_variants=set()
-    for opt in ['both','edge','chevron']:
+    for opt in ['ember','satin','blend']:
         page.locator('#variant').select_option(opt)
         page.wait_for_function('v=>window.__phase1.options.brake===v',arg=opt)
         x,y=snapshot()

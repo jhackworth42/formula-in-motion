@@ -197,43 +197,44 @@ function leaderGlyph(c,p,mode,size){
  }
  ctx.restore();
 }
-function brakingAmount(c){return Math.max(0,Math.min(1,(c.brake-.12)/.60));}
-function trailSeconds(c,mode){
- const b=brakingAmount(c);return ['core','both','edge','chevron'].includes(mode)?4*(1-.83*b):4;
+// Brake lighting is a visual interpretation, not a literal F1 brake lamp.
+// Suppress low-intensity deceleration and ease in/out without new symbols or road flashes.
+function brakingAmount(c){
+ const q=Math.max(0,Math.min(1,(c.brake-.30)/.55));return q*q*(3-2*q);
 }
-function brakeLight(c,p,mode){
- const b=brakingAmount(c);if(mode==='off'||b<=.02)return;
- // Keep the team-coloured trail, with neutral ivory only to distinguish braking from team identity.
+function trailSeconds(c,mode){
+ return ['satin','blend'].includes(mode)?4*(1-.19*brakingAmount(c)):4;
+}
+// Soft, cached lamp textures. The car keeps its constructor color; no red override.
+const flareCache=new Map();
+function lampTexture(color){
+ if(flareCache.has(color))return flareCache.get(color);
+ const lamp=document.createElement('canvas');lamp.width=48;lamp.height=48;
+ const g=lamp.getContext('2d'),r=g.createRadialGradient(24,24,0,24,24,23);
+ r.addColorStop(0,'#fff4dc');r.addColorStop(.10,'#fff0d4');r.addColorStop(.19,color+'f3');r.addColorStop(.34,color+'99');r.addColorStop(.58,color+'33');r.addColorStop(.80,color+'0b');r.addColorStop(1,color+'00');
+ g.fillStyle=r;g.fillRect(0,0,48,48);flareCache.set(color,lamp);return lamp;
+}
+function brakeLight(c,p,mode,size=17){
+ const b=brakingAmount(c);if(mode==='off'||b<.015)return;
+ const glow=mode==='blend'?.78:1;
  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
- if(mode==='core'||mode==='both'){
-  ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.strokeStyle=c.color;ctx.globalAlpha=.35*b;ctx.lineWidth=15;ctx.beginPath();ctx.moveTo(-23,0);ctx.lineTo(-3,0);ctx.stroke();
-  ctx.globalAlpha=.97*b;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-21,0);ctx.lineTo(-4,0);ctx.stroke();
-  ctx.strokeStyle='#fff1d2';ctx.globalAlpha=b;ctx.lineWidth=2.8;ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(-6,0);ctx.stroke();
-  ctx.rotate(-p.a);ctx.translate(-p.x,-p.y);
- }
- if(mode==='cross'||mode==='both'){
-  // Twin, bright edge notches: cream centers with team-coloured skirts, not another car.
-  for(const d of [11,22,34]){
-   const q=sample(c.d-d),nx=-Math.sin(q.a),ny=Math.cos(q.a),a=b*(1-d/65);
-   for(const sign of [-1,1]){
-    ctx.globalAlpha=a*.52;line(q.x+nx*sign*7,q.y+ny*sign*7,q.x+nx*sign*17,q.y+ny*sign*17,c.color,5);
-    ctx.globalAlpha=a;line(q.x+nx*sign*8,q.y+ny*sign*8,q.x+nx*sign*15,q.y+ny*sign*15,'#fff1d2',2.6);
-   }
+ if(mode==='satin'||mode==='blend'){
+  // An extra, softly tapered team-colour filament within the existing trail.
+  // It grows brighter near the car under strong braking, without extending across the road.
+  const length=mode==='blend'?18:24;
+  for(let band=0;band<5;band++){
+   const end=length*band/5+size*.48,start=length*(band+1)/5+size*.48;
+   const tail=sample(c.d-start),head=sample(c.d-end),u=1-band/5;
+   ctx.strokeStyle=c.color;ctx.globalAlpha=.22*b*u*glow;ctx.lineWidth=6.5;ctx.beginPath();ctx.moveTo(tail.x,tail.y);ctx.lineTo(head.x,head.y);ctx.stroke();
+   ctx.globalAlpha=.40*b*u*glow;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(tail.x,tail.y);ctx.lineTo(head.x,head.y);ctx.stroke();
   }
  }
- if(mode==='edge'){
-  // Light up the asphalt shoulders in a short, fading ribbon behind the braking car.
-  for(const side of [-1,1])for(const [w,alpha,ink] of [[8,.26,c.color],[3.2,.94,'#fff1d2']]){
-   ctx.globalAlpha=b*alpha;ctx.strokeStyle=ink;ctx.lineWidth=w;ctx.beginPath();
-   for(let j=0;j<=12;j++){const q=sample(c.d-6-j*3),x=q.x-Math.sin(q.a)*side*8,y=q.y+Math.cos(q.a)*side*8;j?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
-  }
- }
- if(mode==='chevron'){
-  // Three inward-pointing geometric ticks on either shoulder signal deceleration.
-  for(const d of [10,24,38]){
-   const q=sample(c.d-d);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.a);ctx.strokeStyle=c.color;ctx.globalAlpha=b*(1-d/65);ctx.lineWidth=3.2;
-   for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(-5,side*15);ctx.lineTo(0,side*8);ctx.lineTo(5,side*15);ctx.stroke();}ctx.restore();
-  }
+ if(mode==='ember'||mode==='blend'){
+  // A tiny, continuously modulated rear ember. It is attached to the rear wing, not a floating dot.
+  ctx.translate(p.x,p.y);ctx.rotate(p.a);
+  const x=-size*.52,y=0,diameter=16+8*b;
+  ctx.globalAlpha=.84*b*glow;ctx.drawImage(lampTexture(c.color),x-diameter*.5,y-diameter*.5,diameter,diameter);
+  ctx.globalAlpha=.86*b*glow;ctx.fillStyle='#fff0d4';ctx.beginPath();ctx.ellipse(x,y,1.65,1.15,0,0,Math.PI*2);ctx.fill();
  }
  ctx.restore();
 }
@@ -288,13 +289,13 @@ const groups=[
  {key:'road',label:'Road lighting',desc:'Same exact circuit; choose the road bed and moving rails.',opts:[['asphalt','Illuminated asphalt'],['rails','Dual light rails']]},
  {key:'leader',label:'P1 identity',desc:'One leader, one signature. Compare these original P1 marks and the double trail.',opts:[['seal','P1 circular seal'],['wingP1','P1 racing wing'],['block','P1 geometric block'],['double','Ivory + team double trail']]},
  {key:'history',label:'Lap leadership',desc:'Fictional lap-leader history; the next completed lap is recorded live in the demo.',opts:[['under','Secondary team-color strip'],['integrated','Integrated color rule']]},
- {key:'brake',label:'Braking',desc:'Full map: team colors stay constant.',opts:[['both','Compression + cross beam'],['edge','Brake-zone edge lights'],['chevron','Geometric deceleration ticks'],['core','Compress + white-hot core'],['cross','Cross beam only']]},
- {key:'lab',label:'Brake lab · zoom',desc:'One car, one corner, synchronized at half speed. Loop the same six seconds.',opts:[['both','01 · Compression + cross beam'],['edge','02 · Illuminated road edges'],['chevron','03 · Geometric deceleration ticks']]},
+ {key:'brake',label:'Braking',desc:'Soft light modulation, not more race-event graphics.',opts:[['ember','Rear ember'],['satin','Trail luminance'],['blend','Rear ember + trail luminance']]},
+ {key:'lab',label:'Brake lab · zoom',desc:'One car, one corner, at half speed. Subtle lighting only; same movement on both sides.',opts:[['ember','01 · Rear ember'],['satin','02 · Trail luminance'],['blend','03 · Rear ember + trail luminance']]},
  {key:'date',label:'Race date',desc:'Date underneath the local clock, using the existing typographic hierarchy.',opts:[['true','06 DECEMBER 2026']]},
  {key:'mix',label:'Combine favorites',desc:'Mix individual options; the original stays on the left.',opts:[]}
 ];
 let selected='mix',choice='',view='b',playing=false,rate=1,clock=0,dirty=true,fullClock=0,fullRate=1,fullView='b';
-const preferred={road:'asphalt',leader:'wingP1',history:'under',brake:'both',date:true};
+const preferred={road:'asphalt',leader:'wingP1',history:'under',brake:'blend',date:true};
 const settings={...preferred};
 const canvasA=el('artA'),canvasB=el('artB');
 function optsB(){if(selected==='mix')return {...settings};if(selected==='lab')return {...preferred,brake:choice};if(selected==='brake')return {...settings,brake:choice};return {...baseline,[selected]:selected==='date'?true:choice};}
@@ -309,13 +310,13 @@ function renderLab(canvas,options){
  ctx.translate(W/2,H/2);ctx.scale(labZoom,labZoom);ctx.translate(-cx,-cy);
  ctx.drawImage(roadLayer('asphalt'),0,0);
  drawTrail(labCar,'silk',trailSeconds(labCar,options.brake),{road:'asphalt',leader:'off'});
- const p=sample(labCar.d);brakeLight(labCar,p,options.brake);drawCar(labCar,p,'hybrid',17);
+ const p=sample(labCar.d);drawCar(labCar,p,'hybrid',17);brakeLight(labCar,p,options.brake,17);
  ctx.restore();
 }
 function render(canvas,options){
  ctx=canvas.getContext('2d',{alpha:false});backdrop(options);const leader=currentLeader();
  for(const c of cars)drawTrail(c,'silk',trailSeconds(c,options.brake),options);
- for(const c of cars){const p=sample(c.d);brakeLight(c,p,options.brake);carSprite(c,p,c===leader?17*1.17:17);}
+ for(const c of cars){const p=sample(c.d),size=c===leader?17*1.17:17;carSprite(c,p,size);brakeLight(c,p,options.brake,size);}
  leaderGlyph(leader,sample(leader.d),options.leader,17);
 }
 let drawCount=0;
@@ -328,7 +329,7 @@ function update(){
  el('lapReadout').textContent=lab?'PIA · McLaren · isolated demo':'Lap '+(Math.floor(lapProgress())+1)+' / 58 · P1 '+currentLeader().abbr;
  el('brakeReadout').textContent=selected==='brake'?'Demo braking: '+cars.filter(c=>c.brake>.3).length+' cars':'';
  if(lab){const q=states[frameIndex][labCarIndex],b=brakingAmount(labCar);el('brakeMeter').style.width=(b*100)+'%';el('brakeStatus').textContent=b>.1?'BRAKING · '+Math.round(b*100)+'%':'NO BRAKING';el('brakeStatus').classList.toggle('braking',b>.1);el('speedMeter').textContent=Math.round(q.v/labCar.speed*100)+'% of free speed';}
- window.__phase1={frame:frameIndex,leader:currentLeader().abbr,options:B,lap:Math.floor(lapProgress())+1,lapEvents:lapEvents.filter(e=>e.frame<=frameIndex),braking:cars.filter(c=>c.brake>.3).map(c=>c.abbr),drawCount:++drawCount,view,lab,labPeak,labStart,labEnd,labBrake:brakingAmount(labCar)};
+ window.__phase1={frame:frameIndex,leader:currentLeader().abbr,options:B,lap:Math.floor(lapProgress())+1,lapEvents:lapEvents.filter(e=>e.frame<=frameIndex),braking:cars.filter(c=>c.brake>.3).map(c=>c.abbr),drawCount:++drawCount,view,lab,labPeak,labStart,labEnd,labBrake:brakingAmount(labCar),labDeceleration:labCar.brake};
 }
 function mark(){dirty=true;}
 // Fit the whole artwork into the visible viewport in single-view mode, even with expanded controls.
