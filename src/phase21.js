@@ -42,17 +42,18 @@ function drawStyledRoad(mode){
  ctx.restore();
 }
 const groups=[
- {key:'map',name:'Map styles',desc:'Compare five cleaner geographic treatments against the current multi-outline road.',opts:[['map-clean','01 · Clean engraved road'],['map-ink','02 · Ink / monoline'],['map-wire','03 · Architectural wire'],['map-planes','04 · Bauhaus planes'],['map-silver','05 · Silver tarmac']],peak:5,zoom:false},
+ {key:'map',name:'Map styles',desc:'Compare five cleaner geographic treatments against the current multi-outline road.',opts:[['map-clean','01 · Clean engraved road'],['map-ink','02 · Ink Atlas'],['map-wire','03 · Architectural wire'],['map-planes','04 · Bauhaus planes'],['map-silver','05 · Silver tarmac']],peak:5,zoom:false},
  {key:'speed',name:'Speed-responsive trails',desc:'Same acceleration and braking on both sides. A: fixed duration. B: speed controls length and intensity.',opts:[['balanced','01 · Balanced velocity'],['expressive','02 · Expressive velocity']],peak:7.5,zoom:true},
  {key:'pass',name:'Overtake',desc:'Accepted track-edge ripple. One event, no persistent decoration.',opts:[['road','Track-edge ripple']],peak:4.8,zoom:true},
  {key:'lead',name:'Lead change',desc:'Accepted golden P1 accent. Team colors stay intact.',opts:[['accent','Golden P1 accent']],peak:5,zoom:true},
- {key:'safety',name:'Safety car',desc:'Accepted whole-circuit yellow/amber state with gentle transitions.',opts:[['amber','Whole-circuit yellow']],peak:5,zoom:false},
+ {key:'safety',name:'Safety car',desc:'Whole-circuit yellow with an unlabelled safety car and gentle transitions.',opts:[['amber','Whole-circuit yellow']],peak:5,zoom:false},
  {key:'aero',name:'Active aero',desc:'Accepted twin narrow filaments, activated by an explicit demo signal.',opts:[['twin','Twin thin filaments']],peak:5,zoom:true},
  {key:'duel',name:'Racing duel',desc:'Accepted shared trail intensity, on top of speed-responsive motion.',opts:[['bright','Shared trail intensity']],peak:5.5,zoom:true}
 ];
-let selected='map',choice='map-clean',view='split',focused=false,playing=false,rate=.5,clock=5,dirty=true,drawCount=0;
-let workingMap='asphalt',workingMotion='balanced';
+let selected='map',choice='map-ink',view='split',focused=false,playing=false,rate=.5,clock=5,dirty=true,drawCount=0;
+let workingMap='map-ink',workingMotion='balanced';
 const choices=Object.fromEntries(groups.map(g=>[g.key,g.opts[0][0]]));
+choices.map='map-ink';
 const getGroup=()=>groups.find(g=>g.key===selected);
 const canvasA=el('artA'),canvasB=el('artB');
 // Analytic, continuous acceleration and deceleration fixture, not historical telemetry.
@@ -159,7 +160,6 @@ function safetyCar(t,s){
  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle='#302f2b';ctx.strokeStyle='#f0c27d';ctx.lineWidth=1.3;
  ctx.beginPath();ctx.roundRect(-11,-5,22,10,3);ctx.fill();ctx.stroke();
  ctx.fillStyle='#c69b5e';ctx.fillRect(-2,-5,4,10);ctx.restore();
- text('SC',p.x+13,p.y-13,12,'#e9bf79','Art Sans','700');
 }
 function aeroLight(c,mode,s){
  if(s<.005)return;
